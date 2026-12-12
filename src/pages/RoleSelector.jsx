@@ -1,6 +1,6 @@
 // src/pages/RoleSelector.jsx
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import campusBg from "../assets/campus-bg.png";
 import RoleSignInDrawer from "../components/RoleSignInDrawer";
 
@@ -35,10 +35,14 @@ const ROLES = [
 
 export default function RoleSelector() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [split, setSplit] = useState(false);
   const [picked, setPicked] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [drawerRole, setDrawerRole] = useState(null);
+  const [drawerRole, setDrawerRole] = useState(() => {
+    const requested = location.state?.openRole;
+    return DRAWER_ROLES.includes(requested) ? requested : null;
+  });
   const timers = useRef([]);
 
   const clearAll = () => { timers.current.forEach(clearTimeout); timers.current = []; };
