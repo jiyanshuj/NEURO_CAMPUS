@@ -1,13 +1,10 @@
 // src/pages/AccountLogin.jsx
-import React, { useEffect } from "react";
+// Renders the integrated Face Enrollment & Recognition Admin Panel directly inside NeuroCampus.
+import React from "react";
+import FaceAdminPanel from "../face-admin/FaceAdminPanel";
 
 const AccountLogin = () => {
-  useEffect(() => {
-    // Redirect to Account/Admin Panel (no back button loop)
-    window.location.replace("https://admin-panel-gamma-jade.vercel.app/");
-  }, []);
-
-  return null; // no UI
+  return <FaceAdminPanel />;
 };
 
 export default AccountLogin;

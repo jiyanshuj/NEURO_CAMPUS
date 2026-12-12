@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
-const StudentsTable = () => {
+const StudentsTable = ({ readOnly = false }) => {
   const [students, setStudents] = useState([]);
   const [logins, setLogins] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -9,7 +9,7 @@ const StudentsTable = () => {
   const [resettingId, setResettingId] = useState(null);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("studentData");
-  const [showForm, setShowForm] = useState(true); // Toggle between form and table view
+  const [showForm, setShowForm] = useState(!readOnly); // Toggle between form and table view
 
   const [form, setForm] = useState({
     enrollment_number: "",
@@ -35,12 +35,13 @@ const StudentsTable = () => {
     }
   };
 
-  // Fetch student login records
+  // Fetch student login records (omit plaintext passwords when in read-only Guest Mode)
   const fetchLogins = async () => {
-    const { data, error } = await supabase.from("student_auth").select("*");
+    const cols = readOnly ? "enrollment_number, must_reset, created_at" : "*";
+    const { data, error } = await supabase.from("student_auth").select(cols);
     if (error) {
       console.error("Error fetching logins:", error);
-    } else {
+    } else if (data) {
       setLogins(data);
     }
   };
@@ -48,11 +49,12 @@ const StudentsTable = () => {
   useEffect(() => {
     fetchStudents();
     fetchLogins();
-  }, []);
+  }, [readOnly]);
 
   // Save new or updated student
   const saveStudent = async (e) => {
     e.preventDefault();
+    if (readOnly) return;
     if (editingId) {
       const { error } = await supabase
         .from("students")
@@ -89,6 +91,7 @@ const StudentsTable = () => {
 
   // Delete student
   const deleteStudent = async (id) => {
+    if (readOnly) return;
     if (window.confirm("Are you sure you want to delete this student?")) {
       const { error } = await supabase
         .from("students")
@@ -118,6 +121,7 @@ const StudentsTable = () => {
   };
 
   const startEdit = (student) => {
+    if (readOnly) return;
     setEditingId(student.enrollment_number);
     setForm({ ...student });
     setShowForm(true); // Switch to form view when editing
@@ -125,11 +129,14 @@ const StudentsTable = () => {
 
   // Reset password
   const resetPassword = async (enrollment_number) => {
+    if (readOnly) return;
     setResettingId(enrollment_number);
     const { error } = await supabase
       .from("student_auth")
-      .update({ password: "svvv@123", must_reset: true })
-      .eq("enrollment_number", enrollment_number);
+      .upsert(
+        { enrollment_number, password: "svvv@123", must_reset: true },
+        { onConflict: "enrollment_number" }
+      );
 
     setResettingId(null);
 
@@ -178,7 +185,7 @@ const StudentsTable = () => {
         {/* Student Data Tab */}
         {activeTab === "studentData" && (
           <div>
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
               <h2 className="text-xl md:text-2xl font-bold text-blue-600">
                 Student Management
               </h2>
@@ -288,11 +295,15 @@ const StudentsTable = () => {
                 <div className="flex space-x-2 md:space-x-3 mt-2 md:col-span-2">
                   <button
                     type="submit"
+                    disabled={readOnly}
+                    title={readOnly ? "Disabled in Guest Mode" : undefined}
                     className={`${
                       editingId
                         ? "bg-yellow-500 hover:bg-yellow-600"
                         : "bg-blue-600 hover:bg-blue-700"
-                    } text-white px-3 md:px-5 py-2 rounded-lg shadow transition`}
+                    } text-white px-3 md:px-5 py-2 rounded-lg shadow transition ${
+                      readOnly ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
                   >
                     {editingId ? "Update Student" : "Add Student"}
                   </button>
@@ -361,13 +372,21 @@ const StudentsTable = () => {
                               <div className="flex flex-col md:flex-row space-y-1 md:space-y-0 md:space-x-2">
                                 <button
                                   onClick={() => startEdit(s)}
-                                  className="bg-blue-600 hover:bg-blue-700 text-white px-2 md:px-4 py-1 rounded-lg shadow transition"
+                                  disabled={readOnly}
+                                  title={readOnly ? "Disabled in Guest Mode" : undefined}
+                                  className={`bg-blue-600 hover:bg-blue-700 text-white px-2 md:px-4 py-1 rounded-lg shadow transition ${
+                                    readOnly ? "opacity-50 cursor-not-allowed" : ""
+                                  }`}
                                 >
                                   Edit
                                 </button>
                                 <button
                                   onClick={() => deleteStudent(s.enrollment_number)}
-                                  className="bg-red-600 hover:bg-red-700 text-white px-2 md:px-4 py-1 rounded-lg shadow transition"
+                                  disabled={readOnly}
+                                  title={readOnly ? "Disabled in Guest Mode" : undefined}
+                                  className={`bg-red-600 hover:bg-red-700 text-white px-2 md:px-4 py-1 rounded-lg shadow transition ${
+                                    readOnly ? "opacity-50 cursor-not-allowed" : ""
+                                  }`}
                                 >
                                   Delete
                                 </button>
@@ -387,7 +406,7 @@ const StudentsTable = () => {
         {/* Login Credentials Tab */}
         {activeTab === "loginCredentials" && (
           <div>
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
               <h2 className="text-xl md:text-2xl font-bold text-blue-600">
                 Student Login Credentials
               </h2>
@@ -471,7 +490,7 @@ const StudentsTable = () => {
                                 </td>
                                 <td className="p-2 md:p-4 break-words">{s.name}</td>
                                 <td className="p-2 md:p-4 break-words">
-                                  {login?.password || "svvv@123"}
+                                  {readOnly ? "•••••••• (Hidden)" : login?.password || "svvv@123"}
                                 </td>
                                 <td className="p-2 md:p-4">
                                   {login ? (login.must_reset ? "Yes" : "No") : "-"}
@@ -485,14 +504,17 @@ const StudentsTable = () => {
                                   <div className="flex flex-col md:flex-row space-y-1 md:space-y-0 md:space-x-2">
                                     <button
                                       onClick={() => resetPassword(s.enrollment_number)}
-                                      disabled={resettingId === s.enrollment_number}
+                                      disabled={readOnly || resettingId === s.enrollment_number}
+                                      title={readOnly ? "Disabled in Guest Mode" : undefined}
                                       className={`bg-blue-600 hover:bg-blue-700 text-white px-2 md:px-4 py-1 rounded-lg shadow transition ${
-                                        resettingId === s.enrollment_number
-                                          ? "opacity-60 cursor-not-allowed"
+                                        readOnly || resettingId === s.enrollment_number
+                                          ? "opacity-50 cursor-not-allowed"
                                           : ""
                                       }`}
                                     >
-                                      {resettingId === s.enrollment_number
+                                      {readOnly
+                                        ? "Locked (Guest)"
+                                        : resettingId === s.enrollment_number
                                         ? "Resetting..."
                                         : "Reset Password"}
                                     </button>

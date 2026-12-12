@@ -1,10 +1,7 @@
 // src/components1/QuizApp.jsx
 import React from "react";
-import { useParams } from "react-router-dom";
 
 const QuizApp = () => {
-  const { enrollmentNumber } = useParams(); // Get enrollment number from route
-
   // Always use production quiz URL
   const quizURL = `https://smart-career-guidance-system.vercel.app/`;
 

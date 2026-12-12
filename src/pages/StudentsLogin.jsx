@@ -39,7 +39,8 @@ const StudentsLogin = () => {
 
       if (data.must_reset) setStep("reset");
       else {
-        sessionStorage.setItem("student", JSON.stringify(data));
+        const { password: _removed, ...safeStudent } = data;
+        sessionStorage.setItem("student", JSON.stringify(safeStudent));
         navigate(`/student/panel/${enrollment.trim()}`);
       }
     } catch {
@@ -54,8 +55,14 @@ const StudentsLogin = () => {
     setError("");
     setLoading(true);
 
-    if (newPassword.length < 6) {
+    const trimmedNew = newPassword.trim();
+    if (trimmedNew.length < 6) {
       setError("Password must be at least 6 characters long.");
+      setLoading(false);
+      return;
+    }
+    if (trimmedNew === password.trim() || trimmedNew === "svvv@123") {
+      setError("Please choose a new personal password different from your current/default password.");
       setLoading(false);
       return;
     }
@@ -63,16 +70,16 @@ const StudentsLogin = () => {
     try {
       const { error } = await supabase
         .from("student_auth")
-        .update({ password: newPassword.trim(), must_reset: false })
+        .update({ password: trimmedNew, must_reset: false })
         .eq("enrollment_number", loginData.enrollment_number);
 
       if (error) setError("Failed to reset password. Try again.");
       else {
+        const { password: _removed, ...safeStudent } = loginData;
         sessionStorage.setItem(
           "student",
           JSON.stringify({
-            ...loginData,
-            password: newPassword.trim(),
+            ...safeStudent,
             must_reset: false,
           })
         );

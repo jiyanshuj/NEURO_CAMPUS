@@ -1,0 +1,143 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+/* Black & white glassmorphic theme for Teacher and Student dashboards.
+   Scoped to .nc-dark so the rest of Neuro Campus is untouched. */
+.nc-dark{background:#000;color:#fff;min-height:100vh}
+.nc-dark .bg-white,.nc-dark .bg-gray-50{
+  background-color:rgba(16,16,20,.62)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  backdrop-filter:blur(20px) saturate(140%);
+}
+.nc-dark .nc-banner{
+  background-color:rgba(10,10,13,.76)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 50px rgba(0,0,0,.6)!important;
+}
+.nc-dark .nc-banner .bg-white{background-color:#fff!important;color:#000!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nc-dark .bg-gray-100{background-color:rgba(255,255,255,.08)!important}
+.nc-dark .hover\:bg-white:hover,.nc-dark .hover\:bg-gray-50:hover,.nc-dark .hover\:bg-gray-100:hover{background-color:rgba(255,255,255,.11)!important}
+.nc-dark .border-gray-100,.nc-dark .border-gray-200,.nc-dark .border-gray-300{border-color:rgba(255,255,255,.12)!important}
+.nc-dark .text-gray-800,.nc-dark .text-gray-900,.nc-dark .text-gray-700{color:#fff!important}
+.nc-dark .text-gray-600,.nc-dark .text-gray-500{color:rgba(255,255,255,.58)!important}
+.nc-dark .text-gray-400{color:rgba(255,255,255,.42)!important}
+/* colourful gradient card headers → frosted glass panels with a hairline */
+.nc-dark .bg-gradient-to-r,.nc-dark .bg-gradient-to-br{
+  background-image:none!important;
+  background-color:rgba(255,255,255,.045)!important;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,.09);
+}
+.nc-dark .bg-gradient-to-r.from-transparent{background-color:transparent!important;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* soft tinted boxes (activity, notices, calendar legends) → dark glass tints */
+.nc-dark .bg-blue-50,.nc-dark .bg-green-50,.nc-dark .bg-purple-50,.nc-dark .bg-orange-50,.nc-dark .bg-red-50,.nc-dark .bg-yellow-50{
+  background-color:rgba(255,255,255,.06)!important;
+}
+.nc-dark .border-blue-200,.nc-dark .border-red-200,.nc-dark .border-green-200,.nc-dark .border-yellow-200{
+  border-color:rgba(255,255,255,.14)!important;
+}
+/* notice slides: keep the priority stripe, darken the fill */
+.nc-dark [class*="from-red-50"],.nc-dark [class*="from-yellow-50"],.nc-dark [class*="from-green-50"],.nc-dark [class*="from-blue-50"]{background-color:rgba(17,17,20,.82)!important}
+.nc-dark .shadow-lg,.nc-dark .shadow-md,.nc-dark .shadow-xl,.nc-dark .shadow{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 32px rgba(0,0,0,.45)!important;
+}
+.nc-dark .rounded-xl.border,.nc-dark .rounded-2xl.border{border-color:rgba(255,255,255,.12)!important}
+/* primary buttons → white */
+.nc-dark .bg-blue-600{background-color:#fff!important;color:#000!important}
+.nc-dark .bg-blue-600:hover{background-color:rgba(255,255,255,.88)!important}
+.nc-dark .bg-indigo-600{background-color:#fff!important}
+.nc-dark .bg-blue-600.text-white{color:#000!important}
+
+/* interactive backdrop: dot grid revealed around the pointer + soft glow */
+.nc-dark{position:relative;isolation:isolate}
+.nc-dark > :not(.nc-backdrop){position:relative;z-index:1}
+.nc-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;--mx:50vw;--my:30vh;
+  background:
+    radial-gradient(600px circle at var(--mx) var(--my),rgba(255,255,255,.07),transparent 60%),
+    radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.4px) 0 0/22px 22px;
+  -webkit-mask-image:radial-gradient(420px circle at var(--mx) var(--my),#000 0%,rgba(0,0,0,.18) 70%);
+          mask-image:radial-gradient(420px circle at var(--mx) var(--my),#000 0%,rgba(0,0,0,.18) 70%)}
+
+/* ---------- Teacher panel glass layout (dark + light) ---------- */
+.tp-root{--tp-text:#0f172a;--tp-muted:rgba(15,23,42,.62);--tp-glass:rgba(255,255,255,.5);--tp-edge:rgba(255,255,255,.75);--tp-hi:rgba(255,255,255,.95);--tp-shadow:rgba(40,70,130,.35);--tp-pill:rgba(255,255,255,.95);--tp-chip:rgba(255,255,255,.6);--tp-inset:rgba(15,23,42,.06)}
+.tp-root.nc-dark{--tp-text:#f1f5f3;--tp-muted:rgba(241,245,243,.66);--tp-glass:rgba(16,30,28,.38);--tp-edge:rgba(255,255,255,.10);--tp-hi:rgba(255,255,255,.32);--tp-shadow:rgba(0,0,0,.75);--tp-pill:rgba(255,255,255,.2);--tp-chip:rgba(255,255,255,.08);--tp-inset:rgba(255,255,255,.05)}
+.tp-light{position:relative;min-height:100vh;background:linear-gradient(160deg,#dbeafe 0%,#e0e7ff 45%,#f5f3ff 100%);color:#0f172a}
+.tp-glass{border:1px solid var(--tp-edge)!important;background-color:var(--tp-glass)!important;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 1px 1px var(--tp-hi),0 18px 44px -22px var(--tp-shadow)}
+.tp-stage{background-color:color-mix(in srgb,var(--tp-glass) 70%,transparent)!important}
+.tp-card{-webkit-backdrop-filter:none;backdrop-filter:none}
+.tp-menu{-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+.tp-pill{background:var(--tp-pill);box-shadow:inset 0 1px 1px var(--tp-hi),0 6px 16px -8px var(--tp-shadow)}
+.tp-inset{background:var(--tp-inset)}
+.tp-chip{background:var(--tp-chip);box-shadow:inset 0 0 0 1px var(--tp-edge)}
+.tp-hover:hover{background:var(--tp-chip)}
+/* light mode: existing white cards become frosted glass */
+.tp-light .bg-white{background-color:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+.tp-light .bg-gray-50{background-color:rgba(255,255,255,.45)!important}
+
+/* ---------- Dark mode = Liquid Glass template dark theme ---------- */
+.tp-root{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.tp-root.nc-dark{color:#f1f5f3;background:#0b1622}
+.tp-root.nc-dark .tp-glass{box-shadow:inset 0 1px 1px rgba(255,255,255,.32),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 24px rgba(255,255,255,.04),0 40px 90px -40px rgba(0,0,0,.75),0 12px 32px -16px rgba(0,0,0,.45)}
+.tp-root.nc-dark .tp-card{box-shadow:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,6,16,.34),0 6px 18px rgba(0,6,18,.18)}
+/* existing child cards: teal-tinted glass like the template */
+.tp-root.nc-dark .bg-white,.tp-root.nc-dark .bg-gray-50{background-color:rgba(16,30,28,.46)!important;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
+.tp-root.nc-dark .border-gray-100,.tp-root.nc-dark .border-gray-200,.tp-root.nc-dark .border-gray-300{border-color:rgba(255,255,255,.10)!important}
+.tp-root.nc-dark .text-gray-800,.tp-root.nc-dark .text-gray-900,.tp-root.nc-dark .text-gray-700{color:#f1f5f3!important}
+.tp-root.nc-dark .text-gray-600,.tp-root.nc-dark .text-gray-500{color:rgba(241,245,243,.66)!important}
+.tp-root.nc-dark .text-gray-400{color:rgba(241,245,243,.44)!important}
+.tp-root.nc-dark .bg-gradient-to-r,.tp-root.nc-dark .bg-gradient-to-br{background-color:rgba(111,227,198,.06)!important}
+.tp-root.nc-dark .bg-gradient-to-r.from-transparent{background-color:transparent!important}
+/* primary buttons use the template blue instead of white */
+.tp-root.nc-dark .bg-blue-600,.tp-root.nc-dark .bg-indigo-600{background-color:#338ced!important;color:#fff!important}
+.tp-root.nc-dark .bg-blue-600:hover{background-color:#4a9bf2!important}
+.tp-root.nc-dark .bg-blue-600.text-white{color:#fff!important}
+
+/* ---------- Liquid dark background (template photo + filter) ---------- */
+.tp-root.nc-dark > .tp-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:url("https://cdn.21st.dev/assets/mirror/0c/0c1bd145b88bd033bae028c8f71859ef4d0d005990545278408561a11bb9eac1.jpg") center 62% / cover no-repeat;filter:saturate(.8) brightness(.5)}
+.tp-root.nc-dark > .tp-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(4 10 22 / .55),transparent 62%)}
+/* direct children of .nc-dark are forced to position:relative; keep fixed UI fixed */
+.tp-root.nc-dark > .tp-fixed{position:fixed;z-index:40}
+/* liquid refraction on glass surfaces (Chromium) */
+.tp-root.nc-dark.tp-liquid .tp-glass{-webkit-backdrop-filter:url(#tp-liquid) blur(14px) saturate(175%);backdrop-filter:url(#tp-liquid) blur(14px) saturate(175%)}
+.tp-root.nc-dark.tp-liquid .tp-card{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* dark-mode inputs, selects, and table rows/headers (used in Admin tables & forms) */
+.tp-root.nc-dark input:not([type="checkbox"]):not([type="radio"]),
+.tp-root.nc-dark select,
+.tp-root.nc-dark textarea{
+  background-color:rgba(255,255,255,.08)!important;
+  color:#f1f5f3!important;
+  border-color:rgba(255,255,255,.16)!important;
+}
+.tp-root.nc-dark input:disabled,
+.tp-root.nc-dark select:disabled,
+.tp-root.nc-dark textarea:disabled{color:#f1f5f3!important;opacity:.75}
+.tp-root.nc-dark input::placeholder,
+.tp-root.nc-dark textarea::placeholder{color:rgba(241,245,243,.45)!important}
+.tp-root.nc-dark select option{background:#0f1f29;color:#f1f5f3}
+.tp-root.nc-dark .bg-blue-100{background-color:rgba(51,140,237,.16)!important}
+.tp-root.nc-dark .bg-blue-200{background-color:rgba(51,140,237,.22)!important}
+.tp-root.nc-dark .bg-gray-200{background-color:rgba(255,255,255,.12)!important}
+.tp-root.nc-dark .hover\:bg-gray-300:hover{background-color:rgba(255,255,255,.18)!important}
+.tp-root.nc-dark .bg-green-100{background-color:rgba(34,197,94,.16)!important}
+.tp-root.nc-dark .bg-yellow-100{background-color:rgba(234,179,8,.16)!important}
+.tp-root.nc-dark .bg-red-100{background-color:rgba(239,68,68,.16)!important}
+.tp-root.nc-dark .bg-purple-100{background-color:rgba(168,85,247,.16)!important}
+.tp-root.nc-dark .bg-indigo-100{background-color:rgba(99,102,241,.16)!important}
+.tp-root.nc-dark .bg-orange-100{background-color:rgba(249,115,22,.16)!important}
+.tp-root.nc-dark .bg-pink-100{background-color:rgba(236,72,153,.16)!important}
+.tp-root.nc-dark .text-blue-900,.tp-root.nc-dark .text-blue-800,.tp-root.nc-dark .text-blue-700,.tp-root.nc-dark .text-blue-600,
+.tp-root.nc-dark .text-slate-900,.tp-root.nc-dark .text-slate-800,.tp-root.nc-dark .text-slate-700{color:#f1f5f3!important}
+.tp-root.nc-dark .text-blue-500,.tp-root.nc-dark .text-blue-400{color:#93c5fd!important}
+.tp-root.nc-dark .text-slate-600,.tp-root.nc-dark .text-slate-500{color:rgba(241,245,243,.66)!important}
+.tp-root.nc-dark .text-green-900,.tp-root.nc-dark .text-green-800{color:#86efac!important}
+.tp-root.nc-dark .text-yellow-900,.tp-root.nc-dark .text-yellow-800{color:#fde68a!important}
+.tp-root.nc-dark .text-red-900,.tp-root.nc-dark .text-red-800{color:#fca5a5!important}
+.tp-root.nc-dark .text-purple-800{color:#d8b4fe!important}
+.tp-root.nc-dark .text-indigo-800{color:#a5b4fc!important}
+.tp-root.nc-dark .text-orange-800{color:#fdba74!important}
+.tp-root.nc-dark .text-pink-800{color:#f9a8d4!important}
+.tp-root.nc-dark .border-blue-200,.tp-root.nc-dark .border-blue-300{border-color:rgba(255,255,255,.14)!important}
+.tp-root.nc-dark .hover\:bg-blue-50:hover{background-color:rgba(255,255,255,.08)!important}
+.tp-root.nc-dark .hover\:text-blue-600:hover,.tp-root.nc-dark .hover\:text-blue-800:hover{color:#fff!important}
+/* Prevent Chromium high-DPR OOPIF scaling/clipping bug inside backdrop-filter/overflow layers */
+.tp-iframe-stage,.tp-iframe-stage .tp-glass,.tp-iframe-stage .tp-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

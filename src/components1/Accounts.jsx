@@ -1,38 +1,56 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
-import { Copy, Download } from "lucide-react";
+import { Copy, Check, Download, CreditCard, History, ArrowLeft, Wallet, CheckCircle, Clock } from "lucide-react";
 import PaymentEntryForm from "./PaymentEntryForm";
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const StaticUPIBlock = () => {
   const upiID = "yugbothra200-1@okicici";
+  const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(upiID);
-    alert("✅ UPI ID copied to clipboard!");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-md">
-      <h3 className="text-2xl font-semibold text-center text-gray-800 mb-4">
-        Pay via UPI
-      </h3>
-      <img
-        src="/images/qrcode.jpg"
-        alt="UPI QR Code"
-        className="w-52 h-52 mx-auto border-2 border-gray-300 rounded-lg mb-4"
-      />
-      <p className="text-center text-sm text-gray-600 mb-3">
-        Scan the QR code using any UPI app
-      </p>
-      <div className="flex justify-between items-center bg-gray-100 border border-gray-300 rounded-lg px-4 py-2 text-base font-medium text-gray-800">
-        <span>{upiID}</span>
-        <button onClick={handleCopy} title="Copy UPI ID">
-          <Copy size={20} className="text-gray-600 hover:text-gray-800" />
+    <div className="tp-glass tp-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+      <div>
+        <h3 className="text-lg sm:text-xl font-bold text-[color:var(--tp-text)] mb-1">
+          Pay via UPI
+        </h3>
+        <p className="text-xs sm:text-sm text-[color:var(--tp-muted)] mb-4">
+          Scan the QR code with any UPI app and add your enrollment number in remarks.
+        </p>
+        <div className="tp-inset rounded-2xl p-4 flex justify-center border border-[color:var(--tp-edge)] mb-4">
+          <img
+            src="/images/qrcode.jpg"
+            alt="UPI QR Code"
+            className="w-40 h-40 sm:w-48 sm:h-48 rounded-xl object-contain bg-white p-1"
+          />
+        </div>
+      </div>
+
+      <div className="tp-chip flex justify-between items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[color:var(--tp-text)]">
+        <span className="break-all font-mono text-xs sm:text-sm">{upiID}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          title="Copy UPI ID"
+          className="tp-glass tp-hover inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[color:var(--tp-text)] shrink-0 transition"
+        >
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+          <span>{copied ? "Copied" : "Copy"}</span>
         </button>
       </div>
-      <p className="text-xs text-center text-gray-500 mt-2">
-        Add your enrollment number in remarks.
-      </p>
     </div>
   );
 };
@@ -148,12 +166,12 @@ const Accounts = ({ enrollmentNumber }) => {
             <div class="sub-header">Shri Vaishnav Vidyapeeth Vishwavidyalaya</div>
           </div>
           <div class="receipt">
-            <div class="row"><span class="label">Receipt No:</span> ${payment.payment_id}</div>
-            <div class="row"><span class="label">Enrollment No:</span> ${payment.enrollment_number}</div>
-            <div class="row"><span class="label">Transaction ID:</span> ${payment.transaction_id || "N/A"}</div>
-            <div class="row"><span class="label">Payment Date:</span> ${formattedDate}</div>
-            <div class="row"><span class="label">Payment Status:</span> ${payment.status}</div>
-            <div class="amount-box">Amount Paid: ₹${payment.amount}</div>
+            <div class="row"><span class="label">Receipt No:</span> ${escapeHtml(payment.payment_id)}</div>
+            <div class="row"><span class="label">Enrollment No:</span> ${escapeHtml(payment.enrollment_number)}</div>
+            <div class="row"><span class="label">Transaction ID:</span> ${escapeHtml(payment.transaction_id || "N/A")}</div>
+            <div class="row"><span class="label">Payment Date:</span> ${escapeHtml(formattedDate)}</div>
+            <div class="row"><span class="label">Payment Status:</span> ${escapeHtml(payment.status)}</div>
+            <div class="amount-box">Amount Paid: ₹${escapeHtml(payment.amount)}</div>
           </div>
           <div class="footer">This is a digitally generated receipt. No signature required.</div>
         </body>
@@ -161,6 +179,8 @@ const Accounts = ({ enrollmentNumber }) => {
     `;
 
     const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+    printWindow.opener = null;
     printWindow.document.write(htmlContent);
     printWindow.document.close();
     printWindow.onload = () => {
@@ -176,39 +196,83 @@ const Accounts = ({ enrollmentNumber }) => {
     }
   }, [enrollmentNumber]);
 
-  if (loading) return <p>Loading account data...</p>;
-  if (!account) return <p className="text-red-600 font-medium">No account found.</p>;
+  if (loading) {
+    return (
+      <div className="tp-glass tp-card rounded-3xl p-8 text-center">
+        <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[color:var(--tp-edge)] border-t-[#338ced]" />
+        <p className="text-sm font-medium text-[color:var(--tp-muted)]">Loading account data…</p>
+      </div>
+    );
+  }
+  if (!account) {
+    return (
+      <div className="tp-glass tp-card rounded-3xl p-8 text-center">
+        <p className="text-sm font-semibold text-red-500">No account found for this enrollment number.</p>
+      </div>
+    );
+  }
+
+  const statTiles = [
+    { label: "Total Fees", value: `₹${Number(account.total_fees || 0).toLocaleString()}`, icon: Wallet },
+    { label: "Paid", value: `₹${Number(account.fees_paid || 0).toLocaleString()}`, icon: CheckCircle },
+    { label: "Due", value: `₹${Number(account.fees_due || 0).toLocaleString()}`, icon: CreditCard },
+    {
+      label: "Last Payment",
+      value: account.last_payment_at ? new Date(account.last_payment_at).toLocaleDateString() : "No payments",
+      icon: Clock,
+    },
+  ];
 
   return (
-    <div className="max-w-screen-xl mx-auto mt-10 px-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8">
-        <h2 className="text-3xl font-extrabold text-rose-600">💳 Fee Account Summary</h2>
+    <div className="space-y-4">
+      {/* Header Card */}
+      <div className="tp-glass tp-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[color:var(--tp-muted)]">
+            NeuroCampus · Student Accounts
+          </p>
+          <h2 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[color:var(--tp-text)]">
+            Fee Account Summary
+          </h2>
+          <p className="mt-0.5 text-xs sm:text-sm text-[color:var(--tp-muted)]">
+            Track semester fees, pay via UPI, and download receipts
+          </p>
+        </div>
         <button
+          type="button"
           onClick={() => setShowHistory(!showHistory)}
-          className="mt-4 sm:mt-0 px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition"
+          className="tp-chip tp-hover self-start sm:self-auto inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-[color:var(--tp-text)] transition active:scale-95"
         >
-          {showHistory ? "⬅ Back to Payment" : "📄 View Payment History"}
+          {showHistory ? <ArrowLeft className="w-4 h-4" /> : <History className="w-4 h-4" />}
+          <span>{showHistory ? "Back to Payment" : `Payment History (${paymentHistory.length})`}</span>
         </button>
       </div>
 
-      {/* Account Summary Card */}
-      <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6 mb-8 grid md:grid-cols-2 gap-4 text-gray-800 text-base">
-        <p><strong>Total Fees:</strong> ₹{account.total_fees}</p>
-        <p><strong>Paid:</strong> ₹{account.fees_paid}</p>
-        <p><strong>Due:</strong> ₹{account.fees_due}</p>
-        <p>
-          <strong>Last Payment:</strong>{" "}
-          {account.last_payment_at
-            ? new Date(account.last_payment_at).toLocaleString()
-            : "No payments yet"}
-        </p>
+      {/* Stat Tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {statTiles.map((tile) => (
+          <div key={tile.label} className="tp-glass tp-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between min-h-[100px]">
+            <div className="flex items-center justify-between text-[color:var(--tp-muted)]">
+              <span className="text-xs font-semibold">{tile.label}</span>
+              <tile.icon className="w-4 h-4" />
+            </div>
+            <p className="mt-3 text-xl sm:text-2xl font-bold tracking-tight text-[color:var(--tp-text)] break-words">
+              {tile.value}
+            </p>
+          </div>
+        ))}
       </div>
 
       {!showHistory ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <StaticUPIBlock />
-          <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">Submit New Payment</h2>
+          <div className="tp-glass tp-card rounded-3xl p-5 sm:p-6">
+            <h3 className="text-lg sm:text-xl font-bold text-[color:var(--tp-text)] mb-1">
+              Submit New Payment
+            </h3>
+            <p className="text-xs sm:text-sm text-[color:var(--tp-muted)] mb-4">
+              Record your UPI or bank transaction reference for verification
+            </p>
             <PaymentEntryForm
               enrollmentNumber={enrollmentNumber}
               onPaymentAdded={() => {
@@ -219,43 +283,49 @@ const Accounts = ({ enrollmentNumber }) => {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Payment History</h2>
+        <div className="tp-glass tp-card rounded-3xl p-5 sm:p-6">
+          <h3 className="text-lg sm:text-xl font-bold text-[color:var(--tp-text)] mb-4">
+            Payment History
+          </h3>
           {paymentHistory.length === 0 ? (
-            <p className="text-sm text-gray-500">No previous payments found.</p>
+            <p className="text-sm text-[color:var(--tp-muted)] py-6 text-center">No previous payments found.</p>
           ) : (
-            <ul className="divide-y divide-gray-200">
+            <div className="space-y-3">
               {paymentHistory.map((payment) => (
-                <li key={payment.id} className="py-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-gray-800 font-medium">
-                        ₹{payment.amount} on {new Date(payment.created_at).toLocaleString()}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Txn: {payment.transaction_id || "N/A"}
+                <div
+                  key={payment.id || payment.payment_id}
+                  className="tp-chip flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl p-4"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-base font-bold text-[color:var(--tp-text)]">
+                        ₹{Number(payment.amount || 0).toLocaleString()}
                       </p>
                       <span
-                        className={`inline-block mt-1 px-2 py-0.5 text-xs rounded-full ${
+                        className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
                           payment.status === "approved"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-yellow-100 text-yellow-700"
+                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-500"
+                            : "border-amber-500/30 bg-amber-500/15 text-amber-500"
                         }`}
                       >
                         {payment.status}
                       </span>
                     </div>
-                    <button
-                      onClick={() => generatePDFReceipt(payment)}
-                      className="text-sm flex items-center gap-1 text-blue-600 hover:underline"
-                    >
-                      <Download size={16} />
-                      Receipt
-                    </button>
+                    <p className="text-xs text-[color:var(--tp-muted)] mt-1">
+                      {new Date(payment.created_at).toLocaleString()} · Txn: {payment.transaction_id || "N/A"}
+                    </p>
                   </div>
-                </li>
+                  <button
+                    type="button"
+                    onClick={() => generatePDFReceipt(payment)}
+                    className="tp-glass tp-hover self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[color:var(--tp-text)] transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Receipt</span>
+                  </button>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </div>
       )}

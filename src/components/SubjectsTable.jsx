@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
-const SubjectsTable = () => {
+const SubjectsTable = ({ readOnly = false }) => {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -30,6 +30,7 @@ const SubjectsTable = () => {
 
   const saveSubject = async (e) => {
     e.preventDefault();
+    if (readOnly) return;
 
     if (!form.subject_code || !form.subject_name || !form.class_name || !form.semester) {
       alert("All fields are required!");
@@ -70,6 +71,7 @@ const SubjectsTable = () => {
   };
 
   const deleteSubject = async (id) => {
+    if (readOnly) return;
     if (!window.confirm("Are you sure you want to delete this subject?")) return;
 
     const { error } = await supabase.from("subjects").delete().eq("subject_id", id);
@@ -82,6 +84,7 @@ const SubjectsTable = () => {
   };
 
   const startEdit = (subject) => {
+    if (readOnly) return;
     setEditingId(subject.subject_id);
     setForm({
       subject_code: subject.subject_code,
@@ -143,9 +146,11 @@ const SubjectsTable = () => {
         <div className="flex space-x-2">
           <button
             type="submit"
+            disabled={readOnly}
+            title={readOnly ? "Disabled in Guest Mode" : undefined}
             className={`${
               editingId ? "bg-yellow-600" : "bg-blue-600"
-            } text-white px-4 py-2 rounded`}
+            } text-white px-4 py-2 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             {editingId ? "Update Subject" : "Add Subject"}
           </button>
@@ -198,13 +203,17 @@ const SubjectsTable = () => {
                     <td className="p-3 space-x-2">
                       <button
                         onClick={() => startEdit(s)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
+                        disabled={readOnly}
+                        title={readOnly ? "Disabled in Guest Mode" : undefined}
+                        className={`bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => deleteSubject(s.subject_id)}
-                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
+                        disabled={readOnly}
+                        title={readOnly ? "Disabled in Guest Mode" : undefined}
+                        className={`bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
                         Delete
                       </button>

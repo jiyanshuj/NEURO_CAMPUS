@@ -1,158 +1,173 @@
 // src/pages/RoleSelector.jsx
-import React from "react";
-import { Shield, BookOpen, GraduationCap, Eye } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import campusBg from "../assets/campus-bg.png";
+import RoleSignInDrawer from "../components/RoleSignInDrawer";
 
-const RoleSelector = () => {
+// Roles that sign in through the drawer; the rest open their route directly.
+const DRAWER_ROLES = ["student", "teacher", "admin"];
+
+const iconProps = { className: "ncn-i", viewBox: "0 0 24 24" };
+
+// Routes match App.jsx exactly – do not change.
+const ROLES = [
+  {
+    id: "student", label: "Student", cls: "a", y: -184, d: ".12s", path: "/student",
+    icon: <svg {...iconProps}><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-6.8 9.2V16c0 1.9 3 4 6.8 4s6.8-2.1 6.8-4v-3.8L12 16l-6.8-3.8z" /></svg>,
+  },
+  {
+    id: "teacher", label: "Teacher", cls: "b", y: -92, d: ".06s", path: "/teacher",
+    icon: <svg {...iconProps}><path d="M20 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6l-2 4h2l2-4 2 4h2l-2-4h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 12H4V5h16v10zM6 8h8v2H6zm0 3h5v2H6z" /></svg>,
+  },
+  {
+    id: "admin", label: "Admin", cls: "c", y: 0, d: "0s", path: "/admin",
+    icon: <svg {...iconProps}><path d="M12 1 3 5v6c0 5.6 3.8 10.7 9 12 5.2-1.3 9-6.4 9-12V5l-9-4zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 14c-2.4-.8-4.4-2.6-5.5-4.9 1.2-1.3 3.3-2.1 5.5-2.1s4.3.8 5.5 2.1c-1.1 2.3-3.1 4.1-5.5 4.9z" /></svg>,
+  },
+  {
+    id: "accounts", label: "Accounts", cls: "d", y: 92, d: ".06s", path: "/account-login",
+    icon: <svg {...iconProps}><path d="M21 7H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-9 9a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM4 4h16v2H4z" /></svg>,
+  },
+  {
+    id: "guest", label: "Guest", cls: "e", y: 184, d: ".12s", path: "/guest",
+    icon: <svg {...iconProps}><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" /></svg>,
+  },
+];
+
+export default function RoleSelector() {
   const navigate = useNavigate();
+  const [split, setSplit] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [drawerRole, setDrawerRole] = useState(null);
+  const timers = useRef([]);
 
-  const handleRoleClick = (path) => {
-    navigate(path);
+  const clearAll = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => clearAll, []);
+
+  const toggle = (on) => { clearAll(); setPicked(null); setLoading(false); setSplit(on); };
+
+  const pick = (i) => {
+    if (picked !== null) return;
+    setPicked(i);
+    const role = ROLES[i];
+    if (DRAWER_ROLES.includes(role.id)) {
+      // short merge, then open the sign-in sheet
+      timers.current.push(setTimeout(() => setDrawerRole(role.id), 1100));
+      return;
+    }
+    timers.current.push(setTimeout(() => setLoading(true), 1900));
+    timers.current.push(setTimeout(() => navigate(role.path), 2700));
   };
 
-  const colorMap = {
-    Admin: "bg-blue-400 hover:bg-blue-500",
-    Teacher: "bg-green-400 hover:bg-green-500",
-    Student: "bg-pink-400 hover:bg-pink-500",
-    "Guest / Visitor": "bg-gray-400 hover:bg-gray-500",
-    "Account Login": "bg-purple-400 hover:bg-purple-500",
-  };
-
-  const roles = [
-    { label: "Admin", path: "/admin", icon: <Shield className="mr-2" /> },
-    { label: "Teacher", path: "/teacher", icon: <BookOpen className="mr-2" /> },
-    { label: "Student", path: "/student", icon: <GraduationCap className="mr-2" /> },
-    { label: "Guest / Visitor", path: "/guest", icon: <Eye className="mr-2" /> },
-    // Removed Admin Login role here
-    { label: "Account Login", path: "/account-login", icon: <BookOpen className="mr-2" /> },
-  ];
+  const stageClass = ["ncn-stage", split && "split", picked !== null && "picked", loading && "loading"]
+    .filter(Boolean).join(" ");
+  const stageStyle = picked !== null ? { "--py": `${ROLES[picked].y}px` } : undefined;
 
   return (
-    <div className="relative flex items-center justify-center min-h-screen bg-gradient-to-br from-sky-200 via-cyan-200 to-pink-200 px-4 overflow-hidden">
-      {/* College campus buildings silhouette */}
-      <div className="absolute bottom-0 left-0 w-full h-48 bg-gradient-to-t from-gray-300/40 to-transparent">
-        <svg className="absolute bottom-0 w-full h-full" viewBox="0 0 1200 200" fill="none">
-          <rect x="100" y="80" width="120" height="120" fill="rgba(100,100,100,0.3)" />
-          <rect x="110" y="90" width="20" height="30" fill="rgba(255,255,200,0.4)" />
-          <rect x="140" y="90" width="20" height="30" fill="rgba(255,255,200,0.3)" />
-          <rect x="170" y="90" width="20" height="30" fill="rgba(255,255,200,0.4)" />
-          <rect x="110" y="130" width="20" height="30" fill="rgba(255,255,200,0.2)" />
-          <rect x="140" y="130" width="20" height="30" fill="rgba(255,255,200,0.4)" />
-          <rect x="170" y="130" width="20" height="30" fill="rgba(255,255,200,0.3)" />
-          <polygon points="95,80 160,50 225,80" fill="rgba(100,100,100,0.4)" />
-        </svg>
-      </div>
+    <div className="ncn" style={{ "--bg-img": `url(${campusBg})` }}>
+      <style>{CSS}</style>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <defs>
+          <filter id="ncn-goo" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b" />
+            <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
+          </filter>
+        </defs>
+      </svg>
 
-      {/* Animated blobs */}
-      <div className="absolute top-0 left-1/5 w-[450px] h-[450px] bg-gradient-to-br from-blue-300/30 to-cyan-300/30 rounded-full blur-3xl animate-blob"></div>
-      <div className="absolute top-1/4 right-1/5 w-[350px] h-[350px] bg-gradient-to-br from-pink-300/30 to-yellow-300/30 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
-      <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-green-200/20 to-blue-200/30 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
-      <div className="absolute top-0 right-0 w-[200px] h-[200px] bg-gradient-to-br from-yellow-200/30 to-orange-200/30 rounded-full blur-2xl animate-blob animation-delay-1000"></div>
+      <main className={split ? "splitted" : undefined}>
+        <header className="brand">
+          <h1>NeuroCampus</h1>
+          <p>One cloud network for SVVV — classes, fees, library and canteen.</p>
+        </header>
 
-      {/* Gradient rays */}
-      <div className="absolute w-[800px] h-[800px] bg-gradient-conic from-cyan-300/10 via-green-200/10 via-yellow-200/10 to-pink-200/10 rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse-slow"></div>
+        <div className={stageClass} style={stageStyle}>
+          <div className="goo">
+            {ROLES.map((r, i) => (
+              <div key={r.id} className={`blob ${r.cls}${picked === i ? " is-picked" : ""}`}
+                   style={{ "--y": `${r.y}px`, "--d": r.d }} />
+            ))}
+            <div className="drip" />
+          </div>
+          <div className="spin" aria-hidden="true" />
 
-      {/* Floating academic elements */}
-      {[...Array(15)].map((_, i) => (
-        <div
-          key={i}
-          className="absolute opacity-10 animate-float"
-          style={{
-            top: `${20 + Math.random() * 60}%`,
-            left: `${10 + Math.random() * 80}%`,
-            animationDelay: `${Math.random() * 8}s`,
-            animationDuration: `${6 + Math.random() * 4}s`,
-          }}
-        >
-          {i % 5 === 0 && <div className="text-4xl">🎓</div>}
-          {i % 5 === 1 && <div className="text-3xl">📚</div>}
-          {i % 5 === 2 && <div className="text-3xl">🏛️</div>}
-          {i % 5 === 3 && <div className="text-2xl">⭐</div>}
-          {i % 5 === 4 && <div className="text-3xl">🎯</div>}
-        </div>
-      ))}
+          <button className="main" type="button" onClick={() => toggle(true)}>
+            <svg {...iconProps}><path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3c1.8-1.3 3-3.4 3-5.7a7 7 0 0 0-7-7zM9 20h6v2H9z" /></svg>
+            Enter the Campus
+          </button>
 
-      {/* Sparkling stars */}
-      {[...Array(30)].map((_, i) => (
-        <div
-          key={`star-${i}`}
-          className="absolute w-1 h-1 bg-white rounded-full opacity-60 animate-twinkle"
-          style={{
-            top: `${Math.random() * 100}%`,
-            left: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 3}s`,
-            animationDuration: `${2 + Math.random() * 2}s`,
-          }}
-        ></div>
-      ))}
-
-      {/* Grid overlay */}
-      <div
-        className="absolute inset-0 opacity-5"
-        style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0)`,
-          backgroundSize: "50px 50px",
-        }}
-      ></div>
-
-      {/* Role selection card */}
-      <div className="relative z-10 bg-white/95 backdrop-blur-sm shadow-2xl rounded-3xl p-10 w-full max-w-md text-center transform transition-transform hover:scale-105 hover:shadow-[0_20px_60px_rgba(0,0,0,0.3)]">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-pink-400 drop-shadow-md">
-          Welcome to SVVV Portal
-        </h1>
-        <p className="text-gray-600 mb-8 text-sm sm:text-base">
-          Please select your role to continue
-        </p>
-
-        <div className="grid gap-4">
-          {roles.map((role) => (
-            <button
-              key={role.label}
-              onClick={() => handleRoleClick(role.path)}
-              className={`flex items-center justify-center w-full ${colorMap[role.label]} text-white py-3 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:scale-105 hover:shadow-2xl hover:brightness-110`}
-            >
-              <span className="text-lg mr-2">{role.icon}</span>
-              <span className="font-medium">{role.label}</span>
+          {ROLES.map((r, i) => (
+            <button key={r.id} className={`opt ${r.cls}`} type="button"
+                    style={{ "--y": `${r.y}px`, "--d": r.d }}
+                    aria-pressed={picked === i} onClick={() => pick(i)}>
+              {r.icon}{r.label}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Animations */}
-      <style>
-        {`
-          @keyframes blob {
-            0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
-            33% { transform: translate(30px, -50px) scale(1.1) rotate(120deg); }
-            66% { transform: translate(-20px, 20px) scale(0.9) rotate(240deg); }
-          }
-          .animate-blob { animation: blob 12s infinite; }
-          .animation-delay-2000 { animation-delay: 2s; }
-          .animation-delay-4000 { animation-delay: 4s; }
-          .animation-delay-1000 { animation-delay: 1s; }
+        <div className="status" aria-live="polite">
+          {picked !== null ? <>Opening <b>{ROLES[picked].label}</b>…</>
+            : split ? "Who’s connecting today?"
+            : "Tap to connect to the network"}
+        </div>
+        <button className="reset" type="button" onClick={() => toggle(false)}>Go back</button>
+      </main>
 
-          @keyframes float {
-            0% { transform: translateY(0px) rotate(0deg); opacity: 0.1; }
-            50% { transform: translateY(-30px) rotate(180deg); opacity: 0.3; }
-            100% { transform: translateY(0px) rotate(360deg); opacity: 0.1; }
-          }
-          .animate-float { animation: float 8s infinite ease-in-out; }
-
-          @keyframes pulse-slow {
-            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.1; }
-            50% { transform: scale(1.2) rotate(180deg); opacity: 0.2; }
-          }
-          .animate-pulse-slow { animation: pulse-slow 15s infinite ease-in-out; }
-
-          @keyframes twinkle {
-            0%, 100% { opacity: 0.3; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.5); }
-          }
-          .animate-twinkle { animation: twinkle 3s infinite ease-in-out; }
-        `}
-      </style>
+      <RoleSignInDrawer
+        role={drawerRole}
+        open={drawerRole !== null}
+        onOpenChange={(open) => {
+          if (!open) { setDrawerRole(null); setPicked(null); } // closing returns to the role list
+        }}
+      />
     </div>
   );
-};
+}
 
-export default RoleSelector;
+const CSS = `
+.ncn{--bg:#000;--ink:#fff;--muted:#b5b5b5;--a:#f2f2f2;--b:#bdbdbd;--hi:#fff;--on:#000;--on2:rgba(0,0,0,.25);--ease:cubic-bezier(.34,1.25,.64,1);
+ box-sizing:border-box;position:fixed;inset:0;height:100dvh;overflow:hidden;display:grid;place-items:center;padding:16px;
+ background:linear-gradient(rgba(0,0,0,.82),rgba(0,0,0,.92)),var(--bg-img) center/cover no-repeat,var(--bg);color:var(--ink);font-family:"Sora","Segoe UI",system-ui,sans-serif}
+.ncn *{box-sizing:border-box}
+.ncn main{text-align:center;width:100%;display:flex;flex-direction:column;align-items:center}
+.ncn .brand h1{margin:0;font-size:clamp(28px,6vw,44px);font-weight:800;letter-spacing:-.03em}
+.ncn .brand p{margin:6px 0 4px;color:var(--muted);font-size:15px;max-width:34ch}
+.ncn-stage{position:relative;flex:none;width:min(300px,100%);height:440px;transform-origin:center top}
+.ncn .goo{position:absolute;inset:0;filter:url(#ncn-goo) drop-shadow(0 10px 24px rgba(255,255,255,.12))}
+.ncn .blob{position:absolute;top:50%;left:50%;width:240px;height:60px;margin:-30px 0 0 -120px;border-radius:30px;
+ background:linear-gradient(160deg,var(--hi) -40%,var(--a) 30%,var(--b) 110%);
+ box-shadow:inset 0 7px 10px rgba(255,255,255,.6),inset 0 -9px 14px rgba(0,0,0,.18);
+ transition:transform 1.1s cubic-bezier(.65,0,.35,1),width .9s ease,margin-left .9s ease;transition-delay:calc(.12s - var(--d))}
+.ncn-stage.split .blob{transform:translateY(var(--y));transition:transform .9s var(--ease),width .6s ease,margin-left .6s ease;transition-delay:var(--d)}
+.ncn .drip{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--a);transform:scale(0)}
+.ncn-stage.split .drip{animation:ncn-drip 1s ease-in-out}
+@keyframes ncn-drip{0%{transform:scale(.2)}40%{transform:scale(1.7,1.2)}100%{transform:scale(0)}}
+.ncn-stage button{font:inherit;cursor:pointer;border:0;color:var(--on);background:transparent;position:absolute;top:50%;left:50%;width:240px;height:60px;margin:-30px 0 0 -120px;border-radius:30px;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;-webkit-tap-highlight-color:transparent}
+.ncn button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.ncn-i{width:20px;height:20px;fill:currentColor;flex:none}
+.ncn .main{transition:opacity .5s .6s,transform .15s}
+.ncn .main:active{transform:scale(.95)}
+.ncn-stage.split .main{opacity:0;pointer-events:none;transition:opacity .25s}
+.ncn .opt{opacity:0;pointer-events:none;transition:transform 1.1s cubic-bezier(.65,0,.35,1),opacity .25s;transition-delay:calc(.12s - var(--d)),0s}
+.ncn-stage.split .opt{opacity:1;pointer-events:auto;transform:translateY(var(--y));transition:transform .9s var(--ease),opacity .2s;transition-delay:var(--d),.4s}
+.ncn .opt[aria-pressed="true"]{outline:none}
+.ncn-stage.split.picked .blob:not(.is-picked){width:60px;margin-left:-30px;transform:translateY(var(--py));
+ transition:width .45s,margin-left .45s;transition-delay:0s;animation:ncn-fall .95s cubic-bezier(.45,0,.25,1) calc(.3s + var(--d)) both}
+@keyframes ncn-fall{0%{transform:translateY(var(--y))}18%{transform:translateY(var(--y)) scale(1.08,.9)}
+ 55%{transform:translateY(calc(var(--y) + (var(--py) - var(--y)) * .6)) scale(.82,1.28)}85%{transform:translateY(var(--py)) scale(.95,1.1)}100%{transform:translateY(var(--py))}}
+.ncn-stage.split.picked .blob.is-picked{animation:ncn-absorb .7s ease-out 1s}
+@keyframes ncn-absorb{30%{scale:1.05 1.25}60%{scale:.98 .94}}
+.ncn-stage.split.picked .opt{pointer-events:none}
+.ncn-stage.split.picked .opt:not([aria-pressed="true"]),.ncn-stage.loading .opt{opacity:0;transition:opacity .15s}
+.ncn-stage.loading .blob{width:60px;margin-left:-30px}
+.ncn .spin{position:absolute;left:50%;top:calc(50% + var(--py,0px));width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid var(--on2);border-top-color:var(--on);border-radius:50%;opacity:0;pointer-events:none}
+.ncn-stage.loading .spin{opacity:1;transition:opacity .4s .25s;animation:ncn-spin .8s linear infinite}
+@keyframes ncn-spin{to{transform:rotate(360deg)}}
+.ncn .status{margin-top:8px;min-height:24px;color:var(--muted);font-size:15px}
+.ncn .status b{color:var(--ink)}
+.ncn .reset{font:inherit;cursor:pointer;border:0;background:none;margin-top:6px;color:var(--muted);text-decoration:underline;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+.ncn .splitted .reset{opacity:1;pointer-events:auto}
+@media (max-height:680px){.ncn-stage{transform:scale(.75);margin-bottom:-110px}}
+@media (max-height:520px){.ncn-stage{transform:scale(.55);margin-bottom:-198px}.ncn .brand p{display:none}}
+@media (prefers-reduced-motion:reduce){.ncn *{transition-duration:.01s!important;animation-duration:.01s!important}.ncn-stage.loading .spin{animation-duration:1.6s!important}}
+`;

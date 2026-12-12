@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
-const TeacherSubjectsTable = () => {
+const TeacherSubjectsTable = ({ readOnly = false }) => {
   const [teacherSubjects, setTeacherSubjects] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -46,6 +46,7 @@ const TeacherSubjectsTable = () => {
 
   const saveTeacherSubject = async (e) => {
     e.preventDefault();
+    if (readOnly) return;
 
     if (editingId) {
       const { error } = await supabase
@@ -71,6 +72,7 @@ const TeacherSubjectsTable = () => {
   };
 
   const deleteTeacherSubject = async (id) => {
+    if (readOnly) return;
     const { error } = await supabase.from("teacher_subjects").delete().eq("id", id);
     if (error) {
       alert("Delete failed: " + error.message);
@@ -80,6 +82,7 @@ const TeacherSubjectsTable = () => {
   };
 
   const startEdit = (record) => {
+    if (readOnly) return;
     setEditingId(record.id);
     setForm({
       teacher_id: record.teacher_id,
@@ -99,7 +102,7 @@ const TeacherSubjectsTable = () => {
   };
 
   return (
-    <div className="p-6 bg-white shadow-lg rounded-xl">
+    <div className="p-3 sm:p-6 bg-white shadow-lg rounded-xl">
       <h2 className="text-2xl font-semibold text-blue-700 mb-4">Teacher-Subject Assignments</h2>
 
       {/* Form */}
@@ -156,9 +159,11 @@ const TeacherSubjectsTable = () => {
         <div className="flex space-x-2 col-span-1 md:col-span-2">
           <button
             type="submit"
+            disabled={readOnly}
+            title={readOnly ? "Disabled in Guest Mode" : undefined}
             className={`${
               editingId ? "bg-yellow-600" : "bg-blue-600"
-            } text-white px-4 py-2 rounded hover:opacity-90 transition`}
+            } text-white px-4 py-2 rounded hover:opacity-90 transition ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             {editingId ? "Update Assignment" : "Add Assignment"}
           </button>
@@ -207,13 +212,17 @@ const TeacherSubjectsTable = () => {
                   <td className="p-2 border text-center space-x-2">
                     <button
                       onClick={() => startEdit(ts)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
+                      disabled={readOnly}
+                      title={readOnly ? "Disabled in Guest Mode" : undefined}
+                      className={`bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => deleteTeacherSubject(ts.id)}
-                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded "
+                      disabled={readOnly}
+                      title={readOnly ? "Disabled in Guest Mode" : undefined}
+                      className={`bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       Delete
                     </button>

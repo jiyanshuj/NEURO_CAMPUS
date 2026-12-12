@@ -1,6 +1,6 @@
 # 🎓 NEURO CAMPUS - AI & ML Based Campus Cloud Network
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen)](https://neuro-campus-73w8.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen)](https://neuro-campus-cloud-network.vercel.app/)
 [![React](https://img.shields.io/badge/React-18+-blue)](https://reactjs.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-Database-green)](https://supabase.com/)
 [![AI Powered](https://img.shields.io/badge/AI-Powered-orange)](https://openai.com/)
@@ -26,7 +26,7 @@ Use the following demo credentials to explore the system:
 
 **Neuro Campus** is an innovative educational platform that integrates artificial intelligence, machine learning algorithms, and cloud computing to create a unified ecosystem for students, teachers, administrators, and guests. The system eliminates the need for multiple disparate systems while providing intelligent automation and personalized learning experiences.
 
-**🔗 Live Application:** [https://neuro-campus-73w8.vercel.app/](https://neuro-campus-73w8.vercel.app/)
+**🔗 Live Application:** [https://neuro-campus-cloud-network.vercel.app/](https://neuro-campus-cloud-network.vercel.app/)
 
 ---
 
@@ -436,27 +436,33 @@ If you find this project helpful, please consider:
 
 | Authentication System | Role Selection |
 |----------------------|----------------|
-| <img src="https://github.com/user-attachments/assets/04397690-ca3b-4167-b3f0-36e7ad1cb030" width="400" alt="User Authentication" /> | <img src="https://github.com/user-attachments/assets/db48d263-7494-459c-83dd-e82a5d29f02e" width="400" alt="Frontend Dashboard" /> |
+| <img src="https://github.com/user-attachments/assets/04397690-ca3b-4167-b3f0-36e7ad1cb030" width="400" alt="User Authentication" /> | <img src="./images/role-selection.jpg" width="400" alt="Role Selection" /> |
 
 ### 👑 Admin Panel
 
-| Admin Dashboard | Student Management |
-|-----------------|-------------------|
-| <img src="https://github.com/user-attachments/assets/fa6373db-deca-4921-9de3-72e15bc61167" width="400" alt="Admin Dashboard" /> | <img src="https://github.com/user-attachments/assets/cde134e5-907d-4f4a-980a-a3966afd4939" width="400" alt="Student Management" /> |
-
-| Teacher Management | Subject Assignment |
+| Teacher Management | Student Management |
 |-------------------|-------------------|
-| <img src="https://github.com/user-attachments/assets/7cfa4a32-1b4f-41bd-92cf-28fc67773db3" width="400" alt="Teacher Management" /> | <img src="https://github.com/user-attachments/assets/1dbb6340-3894-4ba6-a8ae-7dea93075461" width="400" alt="Subject Assignment" /> |
+| <img src="./images/admin-teachers.jpg" width="400" alt="Teacher Management" /> | <img src="./images/admin-students.jpg" width="400" alt="Student Management" /> |
 
-| Class Management | Analytics Dashboard |
-|-----------------|-------------------|
-| <img src="https://github.com/user-attachments/assets/7a2a5994-0ecf-4020-899a-c381fce86f3c" width="400" alt="Class Management" /> | <img src="https://github.com/user-attachments/assets/b91ce7e0-dd36-47dd-9b7f-69abb2494b29" width="400" alt="Analytics Dashboard" /> |
+| Subject Management | Teacher-Subject Assignment |
+|-------------------|---------------------------|
+| <img src="./images/admin-subjects.jpg" width="400" alt="Subject Management" /> | <img src="./images/admin-teacher-subjects.jpg" width="400" alt="Teacher-Subject Assignment" /> |
+
+| Accounts Management |
+|--------------------|
+| <img src="./images/admin-accounts.jpg" width="400" alt="Accounts Management" /> |
+
+### 👨‍🏫 Teacher Panel
+
+| Teacher Dashboard | Face Recognition Attendance |
+|------------------|-----------------------------|
+| <img src="./images/teacher-dashboard.jpg" width="400" alt="Teacher Dashboard" /> | <img src="./images/teacher-attendance.jpg" width="400" alt="Face Recognition Attendance" /> |
 
 ### 🎓 Student Panel
 
-| Student Dashboard | Profile Management |
-|------------------|-------------------|
-| <img src="https://github.com/user-attachments/assets/040a2402-1f9b-4f33-8070-68987e2d0225" width="400" alt="Student Dashboard" /> | <img src="https://github.com/user-attachments/assets/90616100-582b-4c8e-954d-522825355ee4" width="400" alt="Student Profile" /> |
+| Student Dashboard | Student Accounts & Payments |
+|------------------|-----------------------------|
+| <img src="./images/student-dashboard.jpg" width="400" alt="Student Dashboard" /> | <img src="./images/student-accounts.jpg" width="400" alt="Student Accounts and Payments" /> |
 
 ### 🍽️ E-Canteen System
 
@@ -486,7 +492,7 @@ If you find this project helpful, please consider:
 
 | Payment Dashboard | Transaction History |
 |------------------|-------------------|
-| <img src="https://github.com/user-attachments/assets/5afc3f5f-7f30-426c-8d5a-8051a7b6cc77" width="400" alt="Payment Dashboard" /> | <img src="https://github.com/user-attachments/assets/90616100-582b-4c8e-954d-522825355ee4" width="400" alt="Transaction History" /> |
+| <img src="./images/student-accounts.jpg" width="400" alt="Payment Dashboard" /> | <img src="https://github.com/user-attachments/assets/90616100-582b-4c8e-954d-522825355ee4" width="400" alt="Transaction History" /> |
 
 ### 🧠 Aptitude & Testing
 

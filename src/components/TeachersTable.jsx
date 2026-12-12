@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
-const TeachersTable = () => {
+const TeachersTable = ({ readOnly = false }) => {
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
@@ -20,8 +20,8 @@ const TeachersTable = () => {
 
   // UI state
   const [activeTab, setActiveTab] = useState("teachers"); // "teachers" | "logins"
-  const [showForm, setShowForm] = useState(true); // toggle form vs table in teachers tab
-  const [showLoginSearch, setShowLoginSearch] = useState(true); // toggle search vs table in logins tab
+  const [showForm, setShowForm] = useState(!readOnly); // toggle form vs table in teachers tab
+  const [showLoginSearch, setShowLoginSearch] = useState(!readOnly); // toggle search vs table in logins tab
 
   // Fetch teachers
   const fetchTeachers = async () => {
@@ -31,20 +31,22 @@ const TeachersTable = () => {
     setLoading(false);
   };
 
-  // Fetch logins
+  // Fetch logins (omit plaintext passwords when in read-only Guest Mode)
   const fetchLogins = async () => {
-    const { data, error } = await supabase.from("teacher_auth").select("*");
-    if (!error) setLogins(data);
+    const cols = readOnly ? "teacher_id, must_reset, created_at" : "*";
+    const { data, error } = await supabase.from("teacher_auth").select(cols);
+    if (!error && data) setLogins(data);
   };
 
   useEffect(() => {
     fetchTeachers();
     fetchLogins();
-  }, []);
+  }, [readOnly]);
 
   // Add / update teacher
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (readOnly) return;
     if (editingId) {
       await supabase
         .from("teachers")
@@ -70,15 +72,53 @@ const TeachersTable = () => {
     }
   };
 
-  // Delete teacher
+  // Delete teacher (clear dependent records first to avoid 409 foreign-key conflicts)
   const deleteTeacher = async (id) => {
-    if (!window.confirm("Delete this teacher?")) return;
-    await supabase.from("teachers").delete().eq("teacher_id", id);
+    if (readOnly) return;
+    if (!window.confirm("Delete this teacher and their assigned subjects/login?")) return;
+
+    const { error: subjErr } = await supabase
+      .from("teacher_subjects")
+      .delete()
+      .eq("teacher_id", id);
+    if (subjErr) {
+      alert("Failed to remove teacher subject assignments: " + subjErr.message);
+      return;
+    }
+
+    const { error: authErr } = await supabase
+      .from("teacher_auth")
+      .delete()
+      .eq("teacher_id", id);
+    if (authErr) {
+      alert("Failed to remove teacher login: " + authErr.message);
+      return;
+    }
+
+    await supabase.from("teacher_files").delete().eq("teacher_id", id);
+
+    const { data: sessions } = await supabase
+      .from("attendance_sessions")
+      .select("session_id")
+      .eq("teacher_id", id);
+    const sessionIds = (sessions || []).map((s) => s.session_id).filter(Boolean);
+    if (sessionIds.length > 0) {
+      await supabase.from("attendance_records").delete().in("session_id", sessionIds);
+      await supabase.from("attendance_sessions").delete().in("session_id", sessionIds);
+    }
+
+    const { error } = await supabase.from("teachers").delete().eq("teacher_id", id);
+    if (error) {
+      alert("Failed to delete teacher: " + error.message);
+      return;
+    }
+
     fetchTeachers();
     fetchLogins();
   };
 
   const editTeacher = (teacher) => {
+    if (readOnly) return;
     setForm(teacher);
     setEditingId(teacher.teacher_id);
     setShowForm(true);
@@ -95,14 +135,21 @@ const TeachersTable = () => {
     setEditingId(null);
   };
 
-  // Reset password
+  // Reset password (upsert ensures teachers without an existing auth row are initialized too)
   const resetPassword = async (id) => {
+    if (readOnly) return;
     setResettingId(id);
-    await supabase
+    const { error } = await supabase
       .from("teacher_auth")
-      .update({ password: "svvv@123", must_reset: true })
-      .eq("teacher_id", id);
+      .upsert(
+        { teacher_id: id, password: "svvv@123", must_reset: true },
+        { onConflict: "teacher_id" }
+      );
     setResettingId(null);
+    if (error) {
+      alert("Password reset failed: " + error.message);
+      return;
+    }
     fetchLogins();
   };
 
@@ -163,7 +210,7 @@ const TeachersTable = () => {
           {showForm ? (
             <form
               onSubmit={handleSubmit}
-              className="grid md:grid-cols-2 gap-4 bg-white p-6 rounded-lg shadow border"
+              className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-4 sm:p-6 rounded-lg shadow border"
             >
               <input
                 type="text"
@@ -205,7 +252,9 @@ const TeachersTable = () => {
               <div className="col-span-full flex gap-3">
                 <button
                   type="submit"
-                  className="bg-blue-600 text-white px-4 py-2 rounded"
+                  disabled={readOnly}
+                  title={readOnly ? "Disabled in Guest Mode" : undefined}
+                  className={`bg-blue-600 text-white px-4 py-2 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   {editingId ? "Update Teacher" : "Add Teacher"}
                 </button>
@@ -250,13 +299,17 @@ const TeachersTable = () => {
                         <td className="px-4 py-2 flex gap-2">
                           <button
                             onClick={() => editTeacher(t)}
-                            className="bg-blue-600 text-white px-3 py-1 rounded"
+                            disabled={readOnly}
+                            title={readOnly ? "Disabled in Guest Mode" : undefined}
+                            className={`bg-blue-600 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => deleteTeacher(t.teacher_id)}
-                            className="bg-red-600 text-white px-3 py-1 rounded"
+                            disabled={readOnly}
+                            title={readOnly ? "Disabled in Guest Mode" : undefined}
+                            className={`bg-red-600 text-white px-3 py-1 rounded ${readOnly ? "opacity-50 cursor-not-allowed" : ""}`}
                           >
                             Delete
                           </button>
@@ -361,7 +414,7 @@ const TeachersTable = () => {
                                 {t.teacher_name}
                               </td>
                               <td className="p-2 md:p-4 break-words">
-                                {login?.password || "svvv@123"}
+                                {readOnly ? "•••••••• (Hidden)" : login?.password || "svvv@123"}
                               </td>
                               <td className="p-2 md:p-4">
                                 {login
@@ -378,14 +431,17 @@ const TeachersTable = () => {
                               <td className="p-2 md:p-4">
                                 <button
                                   onClick={() => resetPassword(t.teacher_id)}
-                                  disabled={resettingId === t.teacher_id}
+                                  disabled={readOnly || resettingId === t.teacher_id}
+                                  title={readOnly ? "Disabled in Guest Mode" : undefined}
                                   className={`bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg shadow transition ${
-                                    resettingId === t.teacher_id
-                                      ? "opacity-60 cursor-not-allowed"
+                                    readOnly || resettingId === t.teacher_id
+                                      ? "opacity-50 cursor-not-allowed"
                                       : ""
                                   }`}
                                 >
-                                  {resettingId === t.teacher_id
+                                  {readOnly
+                                    ? "Locked (Guest)"
+                                    : resettingId === t.teacher_id
                                     ? "Resetting..."
                                     : "Reset Password"}
                                 </button>
