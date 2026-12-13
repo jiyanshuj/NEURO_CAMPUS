@@ -47,23 +47,46 @@ const TeachersTable = ({ readOnly = false }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (readOnly) return;
+    const teacherId = String(form.teacher_id || "").trim();
+    const teacherName = String(form.teacher_name || "").trim();
+    const email = String(form.email || "").trim();
+    if (!teacherId || !/^[A-Za-z0-9_-]{1,64}$/.test(teacherId)) {
+      alert("Teacher ID must be 1-64 alphanumeric/underscore/hyphen characters.");
+      return;
+    }
+    if (!teacherName || teacherName.length > 120) {
+      alert("Teacher name is required (max 120 characters).");
+      return;
+    }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      alert("Enter a valid email address.");
+      return;
+    }
+    const payload = {
+      teacher_id: teacherId,
+      teacher_name: teacherName,
+      phone_number: String(form.phone_number || "").trim(),
+      email,
+      salary: form.salary,
+    };
+
     if (editingId) {
       await supabase
         .from("teachers")
         .update({
-          teacher_name: form.teacher_name,
-          phone_number: form.phone_number,
-          email: form.email,
-          salary: form.salary,
+          teacher_name: payload.teacher_name,
+          phone_number: payload.phone_number,
+          email: payload.email,
+          salary: payload.salary,
         })
         .eq("teacher_id", editingId);
       resetForm();
       fetchTeachers();
     } else {
-      const { error } = await supabase.from("teachers").insert([form]);
+      const { error } = await supabase.from("teachers").insert([payload]);
       if (!error) {
         await supabase.from("teacher_auth").insert([
-          { teacher_id: form.teacher_id, password: "svvv@123", must_reset: true },
+          { teacher_id: teacherId, password: "svvv@123", must_reset: true },
         ]);
         resetForm();
         fetchTeachers();

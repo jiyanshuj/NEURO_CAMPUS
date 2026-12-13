@@ -164,13 +164,21 @@ const AttendancePage: React.FC<AttendancePageProps> = ({
     };
 
     const startStudentAttendanceSession = async () => {
+        if (!API_BASE) {
+            alert('Attendance API URL is not configured.');
+            return;
+        }
+        if (!selectedSection.trim() || !selectedSemester.trim()) {
+            alert('Section and semester are required.');
+            return;
+        }
         try {
             const form = new FormData();
             form.append('teacher_id', teacherId);
             form.append('subject_id', selectedSubject);
-            form.append('section', selectedSection);
-            form.append('semester', selectedSemester);
-            form.append('class_name', `${selectedSection}-${selectedSemester}`);
+            form.append('section', selectedSection.trim());
+            form.append('semester', selectedSemester.trim());
+            form.append('class_name', `${selectedSection.trim()}-${selectedSemester.trim()}`);
             form.append('duration_minutes', '60');
 
             const response = await fetch(`${API_BASE}/attendance/start-session`, {
@@ -179,7 +187,7 @@ const AttendancePage: React.FC<AttendancePageProps> = ({
                 body: form
             });
 
-            const result = await response.json();
+            const result = await response.json().catch(() => ({}));
 
             if (response.ok) {
                 activeSessionRef.current = result.session;

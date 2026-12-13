@@ -61,6 +61,7 @@ const StudentPanel = () => {
 
   const hasValidStudentSession = (() => {
     try {
+      if (!enrollmentNumber || !/^[A-Za-z0-9_-]{1,64}$/.test(enrollmentNumber)) return false;
       const raw = sessionStorage.getItem("student");
       if (!raw) return false;
       const parsed = JSON.parse(raw);

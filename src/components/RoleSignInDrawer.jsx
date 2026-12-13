@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { teacherAuth } from "../teacher/lib/supabase";
 
-const ALLOWED_DEMO_STUDENTS = ["22100BTAIMLM11253", "22100BTAIMLM11277"];
+const ENABLE_DEMO_LOGIN = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_LOGIN === "true";
 
 const ROLES = {
   student: {
@@ -18,20 +18,30 @@ const ROLES = {
     hint: "Your notes, fees and attendance are waiting.",
     Icon: PencilLine,
     idLabel: "Enrollment number",
-    demo: { id: "22100BTAIMLM11277", pw: "Yugyug@123" },
+    demo: ENABLE_DEMO_LOGIN
+      ? {
+          id: import.meta.env.VITE_DEMO_STUDENT_ID || "",
+          pw: import.meta.env.VITE_DEMO_STUDENT_PW || "",
+        }
+      : null,
   },
   teacher: {
     title: "Teacher sign in",
     hint: "Your classes, attendance and grades in one place.",
     Icon: Presentation,
     idLabel: "Teacher ID",
-    demo: { id: "T001", pw: "123@123" },
+    demo: ENABLE_DEMO_LOGIN
+      ? {
+          id: import.meta.env.VITE_DEMO_TEACHER_ID || "",
+          pw: import.meta.env.VITE_DEMO_TEACHER_PW || "",
+        }
+      : null,
   },
   admin: {
     title: "Admin sign in",
     hint: "Manage students, staff and campus records.",
     Icon: ShieldCheck,
-    clerk: true, // sign-in handled by Clerk, same as AdminLogin.jsx
+    clerk: true, // sign-in handled by Clerk
   },
 };
 
@@ -81,8 +91,6 @@ export default function RoleSignInDrawer({ role, open, onOpenChange }) {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [liveDemo, setLiveDemo] = useState(null);
   const [authData, setAuthData] = useState(null);
   const { isSignedIn } = useAuth();
 
@@ -99,62 +107,11 @@ export default function RoleSignInDrawer({ role, open, onOpenChange }) {
     if (!open) {
       const t = setTimeout(() => {
         if (role === "teacher" && step === "reset") teacherAuth.logout();
-        setStep("form"); setId(""); setPw(""); setNewPw(""); setShowPw(false); setError(""); setAuthData(null); setLiveDemo(null);
+        setStep("form"); setId(""); setPw(""); setNewPw(""); setShowPw(false); setError(""); setAuthData(null);
       }, 300);
       return () => clearTimeout(t);
     }
   }, [open, role, step]);
-
-  const fetchRandomDemoFromDb = async (targetRole) => {
-    const fallback = ROLES[targetRole]?.demo;
-    if (!fallback) return null;
-    try {
-      const lastKey = `nc_last_demo_${targetRole}`;
-      let lastId = null;
-      try { lastId = sessionStorage.getItem(lastKey); } catch { /* ignore */ }
-
-      if (targetRole === "student") {
-        const { data, error: fetchErr } = await supabase
-          .from("student_auth")
-          .select("enrollment_number, password")
-          .in("enrollment_number", ALLOWED_DEMO_STUDENTS);
-        if (!fetchErr && Array.isArray(data) && data.length > 0) {
-          const filtered = data.length > 1 ? data.filter((r) => r.enrollment_number !== lastId) : data;
-          const pool = filtered.length > 0 ? filtered : data;
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          try { sessionStorage.setItem(lastKey, pick.enrollment_number); } catch { /* ignore */ }
-          return { id: pick.enrollment_number, pw: pick.password };
-        }
-      } else if (targetRole === "teacher") {
-        const { data, error: fetchErr } = await supabase
-          .from("teacher_auth")
-          .select("teacher_id, password");
-        if (!fetchErr && Array.isArray(data) && data.length > 0) {
-          const filtered = data.length > 1 ? data.filter((r) => r.teacher_id !== lastId) : data;
-          const pool = filtered.length > 0 ? filtered : data;
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          try { sessionStorage.setItem(lastKey, pick.teacher_id); } catch { /* ignore */ }
-          return { id: pick.teacher_id, pw: pick.password };
-        }
-      }
-    } catch {
-      /* fallback below */
-    }
-    return fallback;
-  };
-
-  // Every drawer open / page refresh picks a fresh random DB credential
-  useEffect(() => {
-    if (!open || (role !== "student" && role !== "teacher")) return;
-    let active = true;
-    setDemoBusy(true);
-    fetchRandomDemoFromDb(role).then((picked) => {
-      if (!active) return;
-      if (picked) setLiveDemo(picked);
-      setDemoBusy(false);
-    });
-    return () => { active = false; };
-  }, [open, role]);
 
   if (!cfg) return null;
   const { Icon } = cfg;
@@ -164,26 +121,12 @@ export default function RoleSignInDrawer({ role, open, onOpenChange }) {
     setTimeout(() => navigate(path), 900);
   };
 
-  // ---------- fill the randomly selected live DB demo credential ----------
-  const handleDemoFill = async () => {
-    if (!cfg?.demo || demoBusy) return;
+  // ---------- fill env-configured local demo credential (disabled in production) ----------
+  const handleDemoFill = () => {
+    if (!cfg?.demo?.id || !cfg?.demo?.pw) return;
     setError("");
-    if (liveDemo?.id && liveDemo?.pw) {
-      setId(liveDemo.id);
-      setPw(liveDemo.pw);
-      return;
-    }
-    setDemoBusy(true);
-    const picked = await fetchRandomDemoFromDb(role);
-    if (picked) {
-      setLiveDemo(picked);
-      setId(picked.id);
-      setPw(picked.pw);
-    } else {
-      setId(cfg.demo.id);
-      setPw(cfg.demo.pw);
-    }
-    setDemoBusy(false);
+    setId(cfg.demo.id);
+    setPw(cfg.demo.pw);
   };
 
   // ---------- login (same checks as the original pages) ----------
@@ -328,10 +271,12 @@ export default function RoleSignInDrawer({ role, open, onOpenChange }) {
                   <button type="submit" disabled={busy} className={primary}>
                     {busy ? "Checking…" : "Sign in"}
                   </button>
-                  <button type="button" onClick={handleDemoFill} disabled={demoBusy || busy}
-                    className="w-full text-sm text-white/50 transition-colors hover:text-white disabled:opacity-50">
-                    {demoBusy ? "Fetching demo login…" : `Use demo login (${liveDemo?.id || cfg.demo.id})`}
-                  </button>
+                  {cfg.demo?.id && cfg.demo?.pw && (
+                    <button type="button" onClick={handleDemoFill} disabled={busy}
+                      className="w-full text-sm text-white/50 transition-colors hover:text-white disabled:opacity-50">
+                      {`Use demo login (${cfg.demo.id})`}
+                    </button>
+                  )}
                 </motion.form>
               )}
 

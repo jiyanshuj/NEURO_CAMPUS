@@ -36,11 +36,19 @@ const AccountsAndPaymentsPanel = ({ readOnly = false }) => {
     const values = editValues[id];
     if (!values) return;
 
+    const totalFees = Number(values.total_fees);
+    const feesPaid = Number(values.fees_paid);
+    if (!Number.isFinite(totalFees) || totalFees < 0 || !Number.isFinite(feesPaid) || feesPaid < 0) {
+      alert("Fees values must be non-negative numbers.");
+      return;
+    }
+
     const { error } = await supabase
       .from("accounts")
       .update({
-        total_fees: Number(values.total_fees),
-        fees_paid: Number(values.fees_paid),
+        total_fees: totalFees,
+        fees_paid: feesPaid,
+        fees_due: Math.max(0, totalFees - feesPaid),
         updated_at: new Date().toISOString(),
       })
       .eq("account_id", id);
@@ -53,9 +61,13 @@ const AccountsAndPaymentsPanel = ({ readOnly = false }) => {
   };
 
   const handleVerifyPayment = async (payment) => {
-    if (readOnly) return;
+    if (readOnly || loading) return;
+    if (!payment || payment.status === "approved") return;
+    const paymentAmount = Number(payment.amount);
+    if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) return;
+
     setLoading(true);
-    const { payment_id, account_id, amount } = payment;
+    const { payment_id, account_id } = payment;
 
     try {
       const { data: accountData, error: accountFetchError } = await supabase
@@ -70,14 +82,15 @@ const AccountsAndPaymentsPanel = ({ readOnly = false }) => {
         return;
       }
 
-      const updatedPaid = Number(accountData.fees_paid) + Number(amount);
+      const updatedPaid = Number(accountData.fees_paid) + paymentAmount;
       const updatedDue = Number(accountData.total_fees) - updatedPaid;
       const currentDateTime = new Date().toISOString();
 
       const { error: paymentError } = await supabase
         .from("payments")
         .update({ status: "approved" })
-        .eq("payment_id", payment_id);
+        .eq("payment_id", payment_id)
+        .eq("status", "pending");
 
       if (paymentError) {
         console.error("Failed to update payment:", paymentError);
@@ -91,7 +104,7 @@ const AccountsAndPaymentsPanel = ({ readOnly = false }) => {
           fees_paid: updatedPaid,
           fees_due: updatedDue,
           last_payment_at: currentDateTime,
-          last_payment_amount: Number(amount),
+          last_payment_amount: paymentAmount,
           last_payment_date: currentDateTime,
           updated_at: currentDateTime,
         })
@@ -116,7 +129,7 @@ const AccountsAndPaymentsPanel = ({ readOnly = false }) => {
             fees_paid: updatedPaid,
             fees_due: updatedDue,
             last_payment_at: currentDateTime,
-            last_payment_amount: Number(amount),
+            last_payment_amount: paymentAmount,
             last_payment_date: currentDateTime,
             updated_at: currentDateTime,
           } : acc

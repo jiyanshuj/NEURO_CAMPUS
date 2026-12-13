@@ -3,10 +3,20 @@ import React, { useState, useRef, useEffect } from "react";
 import { Camera, Zap, X, Users, Play, Square, CheckCircle, AlertCircle } from "lucide-react";
 
 const API_BASE = (import.meta.env.VITE_ATTENDANCE_API_URL || "").replace(/\/$/, "");
-const getApiHeaders = () =>
-  API_BASE.includes("ngrok") ? { "ngrok-skip-browser-warning": "true" } : {};
+const buildApiHeaders = async (getToken) => {
+  const headers = API_BASE.includes("ngrok") ? { "ngrok-skip-browser-warning": "true" } : {};
+  if (typeof getToken === "function") {
+    try {
+      const token = await getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      /* ignore token fetch failure */
+    }
+  }
+  return headers;
+};
 
-export default function StudentFaceAdmin({ dark = true }) {
+export default function StudentFaceAdmin({ dark = true, getToken }) {
   const [page, setPage] = useState("home"); // home | capture | recognition
   const [formData, setFormData] = useState({});
   const [capturedImages, setCapturedImages] = useState([]);
@@ -158,20 +168,24 @@ export default function StudentFaceAdmin({ dark = true }) {
       showNotification("Please capture at least 5 images", "error");
       return;
     }
-    if (!formData.name || !formData.enrollNumber || !formData.section || !formData.year) {
+    if (!formData.name?.trim() || !formData.enrollNumber?.trim() || !formData.section?.trim() || !formData.year?.trim()) {
       showNotification("Fill Name, Enrollment Number, Section, and Semester", "error");
+      return;
+    }
+    if (formData.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email.trim())) {
+      showNotification("Enter a valid email address", "error");
       return;
     }
 
     const form = new FormData();
-    form.append("name", formData.name);
-    form.append("enrollment_number", formData.enrollNumber);
-    form.append("section", formData.section);
-    form.append("year", formData.year);
-    form.append("branch", formData.branch || "CSE");
+    form.append("name", formData.name.trim());
+    form.append("enrollment_number", formData.enrollNumber.trim());
+    form.append("section", formData.section.trim());
+    form.append("year", formData.year.trim());
+    form.append("branch", (formData.branch || "CSE").trim());
 
-    if (formData.email) form.append("email", formData.email);
-    if (formData.mobile) form.append("mobile", formData.mobile);
+    if (formData.email) form.append("email", formData.email.trim());
+    if (formData.mobile) form.append("mobile", formData.mobile.trim());
     if (formData.fees) form.append("fees", formData.fees);
 
     capturedImages.forEach((blob, idx) => {
@@ -182,13 +196,14 @@ export default function StudentFaceAdmin({ dark = true }) {
       showNotification("Registering... Please wait", "info");
       const response = await fetch(`${API_BASE}/register/student`, {
         method: "POST",
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
         body: form,
       });
 
       const result = await response.json().catch(() => ({}));
 
       if (response.ok) {
+        showNotification("Student registered successfully!", "success");
         setTimeout(() => {
           setPage("home");
           resetForm();
@@ -209,7 +224,7 @@ export default function StudentFaceAdmin({ dark = true }) {
     }
     try {
       const response = await fetch(`${API_BASE}/debug/students`, {
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -244,7 +259,7 @@ export default function StudentFaceAdmin({ dark = true }) {
 
       const response = await fetch(`${API_BASE}/train`, {
         method: "POST",
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
         body: form,
       });
 
@@ -331,7 +346,7 @@ export default function StudentFaceAdmin({ dark = true }) {
                   try {
                     const response = await fetch(`${API_BASE}/attendance/recognize-and-mark`, {
                       method: "POST",
-                      headers: getApiHeaders(),
+                      headers: await buildApiHeaders(getToken),
                       body: form,
                     });
 
@@ -399,7 +414,7 @@ export default function StudentFaceAdmin({ dark = true }) {
 
       const response = await fetch(`${API_BASE}/attendance/start-session`, {
         method: "POST",
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
         body: form,
       });
 
