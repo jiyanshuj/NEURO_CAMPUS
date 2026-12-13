@@ -8,11 +8,17 @@ export const teacherAuth = {
   // Login teacher
   async login(teacherId: string, password: string) {
     try {
+      const cleanId = (teacherId || '').trim();
+      const cleanPw = (password || '').trim();
+      if (!cleanId || !cleanPw) {
+        throw new Error('Teacher ID and password are required');
+      }
+
       // Query teacher_auth table (consistent schema usage)
       const { data: authData, error: authError } = await supabase
         .from('teacher_auth')
         .select('teacher_id, password, must_reset')
-        .eq('teacher_id', teacherId)
+        .eq('teacher_id', cleanId)
         .single();
 
       if (authError || !authData) {
@@ -20,7 +26,7 @@ export const teacherAuth = {
       }
 
       // Validate password
-      if (authData.password !== password) {
+      if (authData.password !== cleanPw) {
         throw new Error('Invalid credentials');
       }
 
@@ -28,7 +34,7 @@ export const teacherAuth = {
       const { data: teacherData, error: teacherError } = await supabase
         .from('teachers')
         .select('teacher_id, teacher_name, email, phone_number')
-        .eq('teacher_id', teacherId)
+        .eq('teacher_id', cleanId)
         .single();
 
       if (teacherError) {
@@ -81,14 +87,20 @@ export const teacherAuth = {
       const hoursDiff =
         (now.getTime() - loginTime.getTime()) / (1000 * 60 * 60);
 
-      return hoursDiff < 24;
+      const valid = Number.isFinite(hoursDiff) && hoursDiff >= 0 && hoursDiff < 24 && Boolean(sessionData?.teacher?.teacher_id);
+      if (!valid) {
+        localStorage.removeItem('teacher_session');
+      }
+      return valid;
     } catch {
+      localStorage.removeItem('teacher_session');
       return false;
     }
   },
 
   // Get current teacher session
   getCurrentTeacher() {
+    if (!this.isLoggedIn()) return null;
     const session = localStorage.getItem('teacher_session');
     if (!session) return null;
 

@@ -55,10 +55,40 @@ const StudentsTable = ({ readOnly = false }) => {
   const saveStudent = async (e) => {
     e.preventDefault();
     if (readOnly) return;
+    const enrollment = String(form.enrollment_number || "").trim();
+    const name = String(form.name || "").trim();
+    const email = String(form.email || "").trim();
+    const semesterNum = Number(form.semester);
+    if (!enrollment || !/^[A-Za-z0-9_-]{1,64}$/.test(enrollment)) {
+      alert("Enrollment number must be 1-64 alphanumeric/underscore/hyphen characters.");
+      return;
+    }
+    if (!name || name.length > 120) {
+      alert("Student name is required (max 120 characters).");
+      return;
+    }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      alert("Enter a valid email address.");
+      return;
+    }
+    if (!Number.isInteger(semesterNum) || semesterNum < 1 || semesterNum > 8) {
+      alert("Semester must be an integer between 1 and 8.");
+      return;
+    }
+    const payload = {
+      ...form,
+      enrollment_number: enrollment,
+      name,
+      email,
+      semester: semesterNum,
+      branch: String(form.branch || "CSE").trim().toUpperCase(),
+      section: String(form.section || "").trim().toUpperCase(),
+    };
+
     if (editingId) {
       const { error } = await supabase
         .from("students")
-        .update(form)
+        .update(payload)
         .eq("enrollment_number", editingId);
 
       if (!error) {
@@ -70,11 +100,11 @@ const StudentsTable = ({ readOnly = false }) => {
         alert("Update failed: " + error.message);
       }
     } else {
-      const { error } = await supabase.from("students").insert([form]);
+      const { error } = await supabase.from("students").insert([payload]);
       if (!error) {
         await supabase.from("student_auth").insert([
           {
-            enrollment_number: form.enrollment_number,
+            enrollment_number: enrollment,
             password: "svvv@123",
             must_reset: true,
           },

@@ -3,10 +3,20 @@ import React, { useState, useRef, useEffect } from "react";
 import { Camera, Users, Zap, X, Play, Square, CheckCircle, AlertCircle } from "lucide-react";
 
 const API_BASE = (import.meta.env.VITE_ATTENDANCE_API_URL || "").replace(/\/$/, "");
-const getApiHeaders = () =>
-  API_BASE.includes("ngrok") ? { "ngrok-skip-browser-warning": "true" } : {};
+const buildApiHeaders = async (getToken) => {
+  const headers = API_BASE.includes("ngrok") ? { "ngrok-skip-browser-warning": "true" } : {};
+  if (typeof getToken === "function") {
+    try {
+      const token = await getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      /* ignore token fetch failure */
+    }
+  }
+  return headers;
+};
 
-export default function TeacherFaceAdmin({ dark = true }) {
+export default function TeacherFaceAdmin({ dark = true, getToken }) {
   const [page, setPage] = useState("home"); // home | capture | recognition
   const [formData, setFormData] = useState({});
   const [capturedImages, setCapturedImages] = useState([]);
@@ -155,7 +165,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
 
       const response = await fetch(`${API_BASE}/test`, {
         method: "POST",
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
         body: form,
       });
 
@@ -191,7 +201,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
       }
     } catch (err) {
       console.error("Recognition error:", err);
-      showNotification(`Recognition error: ${err.message}`, "error");
+      showNotification("Recognition request failed. Check backend connection.", "error");
     }
   };
 
@@ -242,16 +252,20 @@ export default function TeacherFaceAdmin({ dark = true }) {
       showNotification("Please capture at least 5 images", "error");
       return;
     }
-    if (!formData.name || !formData.teacherId) {
+    if (!formData.name?.trim() || !formData.teacherId?.trim()) {
       showNotification("Please fill Teacher ID and Name", "error");
+      return;
+    }
+    if (formData.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email.trim())) {
+      showNotification("Enter a valid email address", "error");
       return;
     }
 
     const form = new FormData();
-    form.append("name", formData.name);
-    form.append("teacher_id", formData.teacherId);
-    if (formData.phone) form.append("phone", formData.phone);
-    if (formData.email) form.append("email", formData.email);
+    form.append("name", formData.name.trim());
+    form.append("teacher_id", formData.teacherId.trim());
+    if (formData.phone) form.append("phone", formData.phone.trim());
+    if (formData.email) form.append("email", formData.email.trim());
     if (formData.salary) form.append("salary", formData.salary);
 
     capturedImages.forEach((blob, idx) => {
@@ -262,7 +276,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
       showNotification("Registering teacher... Please wait", "info");
       const response = await fetch(`${API_BASE}/register/teacher`, {
         method: "POST",
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
         body: form,
       });
 
@@ -294,7 +308,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
     }
     try {
       const response = await fetch(`${API_BASE}/debug/teachers`, {
-        headers: getApiHeaders(),
+        headers: await buildApiHeaders(getToken),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -324,7 +338,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
-          ...getApiHeaders(),
+          ...(await buildApiHeaders(getToken)),
         },
         body: bodyParams.toString(),
       });
@@ -382,7 +396,7 @@ export default function TeacherFaceAdmin({ dark = true }) {
                   try {
                     const response = await fetch(`${API_BASE}/test`, {
                       method: "POST",
-                      headers: getApiHeaders(),
+                      headers: await buildApiHeaders(getToken),
                       body: form,
                     });
 

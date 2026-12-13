@@ -31,12 +31,24 @@ const StudentPaymentEntryForm = ({ enrollmentNumber = "", onPaymentAdded }) => {
 
     try {
       const targetEnrollment = (lockedEnrollment || formData.enrollment_number).trim();
+      const paymentId = formData.payment_id.trim();
+      const transactionId = formData.transaction_id.trim();
+      const allowedMethods = ["UPI (static)", "UPI", "Card", "Net Banking", "Cash"];
       const parsedAmount = Number(formData.amount);
-      if (!targetEnrollment) {
-        throw new Error("Enrollment number is required.");
+      if (!targetEnrollment || !/^[A-Za-z0-9_-]{1,64}$/.test(targetEnrollment)) {
+        throw new Error("Valid enrollment number is required.");
       }
-      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-        throw new Error("Amount must be a positive number.");
+      if (!paymentId || paymentId.length > 64) {
+        throw new Error("Payment ID must be 1 to 64 characters.");
+      }
+      if (!transactionId || transactionId.length > 100) {
+        throw new Error("Transaction ID must be 1 to 100 characters.");
+      }
+      if (!allowedMethods.includes(formData.payment_method)) {
+        throw new Error("Invalid payment method.");
+      }
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10_000_000) {
+        throw new Error("Amount must be a positive number up to 10,000,000.");
       }
 
       // Fetch account_id using enrollment_number

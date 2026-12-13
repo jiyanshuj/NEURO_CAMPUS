@@ -20,7 +20,7 @@ import {
   Lock,
   LogIn,
 } from "lucide-react";
-import { SignIn, UserButton, useAuth } from "@clerk/clerk-react";
+import { SignIn, UserButton, useAuth, useUser } from "@clerk/clerk-react";
 import "../teacher/teacher-dark.css";
 
 const TABS = [
@@ -33,6 +33,7 @@ const TABS = [
 
 const AdminPanel = () => {
   const { isSignedIn, isLoaded } = useAuth();
+  const { user } = useUser();
   const [activeTab, setActiveTab] = useState("teachers");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [liquid, setLiquid] = useState(false);
@@ -80,7 +81,18 @@ const AdminPanel = () => {
     setIsGuest(false);
   };
 
-  const showDashboard = Boolean(isSignedIn || isGuest);
+  const allowedAdminEmails = (import.meta.env.VITE_ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const requireAdminRole = import.meta.env.VITE_REQUIRE_ADMIN_ROLE === "true";
+  const userEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase() || "";
+  const isAuthorizedAdmin =
+    !isSignedIn ||
+    ((!requireAdminRole || user?.publicMetadata?.role === "admin") &&
+      (allowedAdminEmails.length === 0 || allowedAdminEmails.includes(userEmail)));
+
+  const showDashboard = Boolean((isSignedIn && isAuthorizedAdmin) || isGuest);
   const readOnly = !isSignedIn && isGuest;
 
   useEffect(() => {
@@ -193,6 +205,28 @@ const AdminPanel = () => {
               <p className="text-center text-xs text-[color:var(--tp-muted)]">
                 Browse records &amp; tables without editing or resetting DB passwords.
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unauthorized Clerk User */}
+      {isLoaded && isSignedIn && !isAuthorizedAdmin && !isGuest && (
+        <div className="relative z-10 flex min-h-screen items-center justify-center p-4 sm:p-6">
+          <div className="tp-glass tp-card w-full max-w-md rounded-3xl p-6 sm:p-8 text-center space-y-4">
+            <h2 className="text-xl font-bold text-[color:var(--tp-text)]">Admin Privileges Required</h2>
+            <p className="text-sm text-[color:var(--tp-muted)]">
+              This Clerk account is not authorized for write access on the Admin console.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={enterGuestMode}
+                className="tp-chip tp-hover rounded-full px-4 py-2 text-xs font-semibold text-[color:var(--tp-text)]"
+              >
+                Continue as Guest (View-Only)
+              </button>
+              <UserButton afterSignOutUrl="/" />
             </div>
           </div>
         </div>

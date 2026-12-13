@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GraduationCap, Users, Camera, Sun, Moon, ArrowLeft, ShieldCheck } from "lucide-react";
-import { SignIn, UserButton, useAuth } from "@clerk/clerk-react";
+import { SignIn, UserButton, useAuth, useUser } from "@clerk/clerk-react";
 import "../teacher/teacher-dark.css";
 import StudentFaceAdmin from "./StudentFaceAdmin";
 import TeacherFaceAdmin from "./TeacherFaceAdmin";
@@ -14,8 +14,20 @@ const TABS = [
 
 export default function FaceAdminPanel() {
   const navigate = useNavigate();
-  const { isSignedIn, isLoaded } = useAuth();
+  const { isSignedIn, isLoaded, getToken } = useAuth();
+  const { user } = useUser();
   const [activeTab, setActiveTab] = useState("student");
+
+  const allowedAdminEmails = (import.meta.env.VITE_ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const requireAdminRole = import.meta.env.VITE_REQUIRE_ADMIN_ROLE === "true";
+  const userEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase() || "";
+  const isAuthorizedAdmin =
+    !isSignedIn ||
+    ((!requireAdminRole || user?.publicMetadata?.role === "admin") &&
+      (allowedAdminEmails.length === 0 || allowedAdminEmails.includes(userEmail)));
   const [liquid, setLiquid] = useState(false);
   const [dark, setDark] = useState(() => {
     try {
@@ -159,6 +171,26 @@ export default function FaceAdminPanel() {
             <SignIn routing="hash" appearance={clerkAppearance} />
           </div>
         </div>
+      ) : !isAuthorizedAdmin ? (
+        <div className="relative z-10 flex min-h-screen items-center justify-center p-4 sm:p-6">
+          <div className="tp-glass tp-card w-full max-w-md rounded-3xl p-6 sm:p-8 text-center space-y-4">
+            <h2 className="text-xl font-bold text-[color:var(--tp-text)]">Admin Role Required</h2>
+            <p className="text-sm text-[color:var(--tp-muted)]">
+              Your account is signed in, but does not have admin privileges for biometric enrollment.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="tp-chip tp-hover inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-[color:var(--tp-text)]"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Switch Role</span>
+              </button>
+              <UserButton afterSignOutUrl="/" />
+            </div>
+          </div>
+        </div>
       ) : (
         <>
           <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-28 md:pb-10">
@@ -203,9 +235,9 @@ export default function FaceAdminPanel() {
             {/* Glass stage */}
             <main className="tp-glass tp-stage mt-4 rounded-3xl sm:rounded-[2rem] p-3 sm:p-6">
               {activeTab === "student" ? (
-                <StudentFaceAdmin dark={dark} />
+                <StudentFaceAdmin dark={dark} getToken={getToken} />
               ) : (
-                <TeacherFaceAdmin dark={dark} />
+                <TeacherFaceAdmin dark={dark} getToken={getToken} />
               )}
             </main>
           </div>
